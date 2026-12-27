@@ -1,11 +1,41 @@
 # Battery electric vehicle: drive control model in MATLAB
 
 A forward-facing model of a battery electric vehicle. A driver controller follows a speed reference through
-a PMSM drive, a single-speed gear, vehicle dynamics and a battery.
+a PMSM drive, a single-speed gear, vehicle dynamics and a battery. It is provided both as MATLAB scripts
+and as a Simulink model.
+
+![Animation of the car and its signals over the NEDC cycle](Media/ev_animation.gif)
+
+*Simulink results over the full NEDC at 20x speed: vehicle speed, motor current, battery power and state of
+charge. [MP4 version](Media/ev_animation_mp4.mp4)*
 
     speed reference -> speed PI + feedforward -> torque filter -> current references
     -> current PI -> inverter lag -> PMSM -> gear and wheel -> vehicle -> speed feedback
     (the battery sets the DC voltage limit)
+
+## What is the NEDC test?
+The **New European Driving Cycle (NEDC)** is a standard speed-versus-time profile that was used in Europe to
+certify the fuel consumption, emissions and electric range of passenger cars. Because every car follows the
+same profile on a chassis dynamometer (rolling road), results can be compared between vehicles.
+
+It lasts 1180 s and has two parts:
+
+- **Urban (ECE-15):** a 195 s stop-and-go pattern repeated four times
+- **Extra-urban (EUDC):** 400 s of faster driving, up to 120 km/h
+
+| Part (as modelled here) | Duration | Distance | Average speed | Max speed |
+|---|---|---|---|---|
+| Urban, 4 x ECE-15 | 780 s | 3.98 km | 18.4 km/h | 50 km/h |
+| Extra-urban, EUDC | 400 s | 6.91 km | 62.2 km/h | 120 km/h |
+| Total | 1180 s | 10.89 km | 33.2 km/h | 120 km/h |
+
+The profile in this repository is built from straight-line segments, so its distance is slightly below the
+roughly 11 km usually quoted for the NEDC.
+
+The NEDC has gentle accelerations and many stops, and it tends to give more optimistic figures than real
+driving. In the EU it was replaced by the **WLTP** (Worldwide Harmonised Light Vehicles Test Procedure),
+phased in from September 2017, which is longer, faster and more dynamic. It is used here as a simple,
+repeatable benchmark. The consumption below is a simulation result, not a certified figure.
 
 ## Features
 - PI speed control with road-load feedforward and anti-windup
@@ -22,8 +52,25 @@ a PMSM drive, a single-speed gear, vehicle dynamics and a battery.
 | `ev_main.m` | Full-pedal step response (no speed control or field weakening) |
 | `ev_nedc.m` | Full controller on the NEDC cycle |
 | `ev_tests.m` | Gradient, headwind and hard-stop tests |
+| `ev_control_model.slx` | Simulink version of the NEDC model |
+| `ev_init.m` | Parameters and NEDC profile for the Simulink model |
+| `build_ev_simulink.m` | Rebuilds `ev_control_model.slx` from code |
+| `ev_run_sim.m` | Runs the Simulink model, prints and plots the results |
+| `ev_animate.m` | Animates the Simulink results and saves MP4 and GIF |
+| `Media/` | Screenshots and animation |
 
-Run any `ev_*.m` script from this folder. `ev_nedc.m` and `ev_tests.m` override the gear efficiency (0.95)
+## Getting started
+You need MATLAB, plus Simulink for the model, `ev_run_sim.m` and `ev_animate.m`. From the repository folder:
+
+```matlab
+ev_main      % full-pedal step response
+ev_nedc      % NEDC cycle, script version
+ev_tests     % disturbance tests
+ev_run_sim   % NEDC cycle, Simulink version
+ev_animate   % animation (run after ev_run_sim)
+```
+
+`ev_nedc.m`, `ev_tests.m` and the Simulink model override the gear efficiency (0.95)
 and inverter efficiency (0.97) from the parameter file and add an 857 W auxiliary load.
 
 ## NEDC results
@@ -36,6 +83,25 @@ and inverter efficiency (0.97) from the parameter file and add an 857 W auxiliar
 | Regenerated (motor side) | 384 Wh |
 | Consumption | 127.5 Wh/km |
 | SOC | 80 % to 77.72 % |
+
+![NEDC results from the Simulink model](Media/Git%20simulink%20results%20via%20matlab%20code.png)
+
+## Simulink model
+![Simulink block diagram](Media/GIT%20simulink%20pic.png)
+
+## Full-pedal step response
+Output of `ev_main.m`.
+
+![Pedal input, torque and vehicle speed](Media/Ev_main_inp_outp.png)
+
+<details>
+<summary>Current loop, mechanical and battery plots</summary>
+
+![Current and voltage](Media/EV_main_current_and_voltage_loop.png)
+![Mechanical quantities](Media/EV_main_mechanical.png)
+![Battery quantities](Media/EV_main_battery.png)
+
+</details>
 
 ## Disturbance tests
 The controller is not told about the gradient or wind.
@@ -61,3 +127,6 @@ Speed error in this table is measured after the initial acceleration.
 ## Reference
 E. Schaltz, "Electrical Vehicle Design and Modeling", in *Electric Vehicles - Modelling and Simulations*.
 Used for vehicle equations, the auxiliary load and background on the NEDC.
+
+## License
+MIT. See [LICENSE](LICENSE).
